@@ -1,119 +1,272 @@
-# Browser Compat Package
+# Browser Compat
 
-Reusable browser compatibility tooling based on explicit project
-`browserslist` configuration.
+Browser Compat is a small toolkit for generating browser compatibility
+manifests, checking them against a project's `browserslist` targets, and using
+the result at runtime to adjust the user experience.
 
-This package intentionally does not encode any project-specific browser
-versions, memory thresholds, or business routes. Static targets must come from
-the consuming project configuration or from an explicit CLI override.
+It is designed for applications that want browser compatibility decisions to be
+driven by the consuming project, not by hard-coded package defaults. Browser
+targets come from your own `browserslist` configuration or from an explicit CLI
+override.
 
-## Commands
+## What It Does
+
+- Reads an explicit project `browserslist` configuration.
+- Generates a compatibility manifest for build and runtime use.
+- Scans source usage into required, optional, CSS, and performance capability
+  reports.
+- Checks whether a generated manifest is still current after browser target
+  changes.
+- Provides a browser runtime that validates the manifest, detects declared
+  features, and injects `compat-*` classes.
+- Provides React bindings for application-level compatibility state and
+  banners.
+- Generates a minimal early boot fallback script for unsupported browsers.
+- Reports high-cost CSS and can generate scoped low-power CSS overrides.
+
+## Packages
+
+Most applications do not need to install every package directly.
+
+| Package | Use it when |
+| --- | --- |
+| `@browser-compat/cli` | You need the `browser-compat` CLI during development or CI. |
+| `@browser-compat/react` | You use React or Next.js and want `CompatProvider`, `useCompat`, or `CompatBanner`. |
+| `@browser-compat/boot` | You want an early unsupported-browser fallback before the app bundle runs. |
+| `@browser-compat/runtime` | You want to use the runtime directly without React. |
+| `@browser-compat/core` | You need shared manifest types, validation, or status decisions. |
+| `@browser-compat/capabilities` | You need programmatic capability mapping. |
+| `@browser-compat/postcss` | You need programmatic CSS risk scanning or low-power CSS generation. |
+
+For a typical React or Next.js app, install:
 
 ```bash
-npm run build
-npm test
-npm run typecheck
+npm install @browser-compat/react @browser-compat/boot
+npm install -D @browser-compat/cli
 ```
 
-Generate a manifest:
+## Requirements
+
+Add an explicit `browserslist` configuration to the consuming project. For
+example, in `package.json`:
+
+```json
+{
+  "browserslist": [
+    "Chrome >= 109",
+    "Edge >= 109",
+    "Firefox >= 115",
+    "Safari >= 16"
+  ]
+}
+```
+
+`--strict-browserslist` makes the CLI fail when no explicit project
+configuration is found.
+
+## Quick Start
+
+Generate a manifest, a capability report, a CSS report, and scoped low-power
+CSS:
 
 ```bash
-node packages/cli/dist/index.js prepare --project /path/to/project --out /tmp/browser-compat.manifest.json --strict-browserslist --with-capabilities
+npx @browser-compat/cli generate \
+  --project . \
+  --out generated/browser-compat.manifest.json \
+  --capabilities generated/browser-compat.capabilities.json \
+  --css-report generated/browser-compat.css-report.json \
+  --css-out src/styles/browser-compat.generated.css \
+  --css-mode generate \
+  --strict-browserslist
 ```
 
-Check a manifest against the current project browserslist:
+After installing `@browser-compat/cli`, the same command can be run as:
 
 ```bash
-node packages/cli/dist/index.js check --project /path/to/project --manifest /tmp/browser-compat.manifest.json --strict-browserslist
+browser-compat generate \
+  --project . \
+  --out generated/browser-compat.manifest.json \
+  --capabilities generated/browser-compat.capabilities.json \
+  --css-report generated/browser-compat.css-report.json \
+  --css-out src/styles/browser-compat.generated.css \
+  --css-mode generate \
+  --strict-browserslist
 ```
 
-## Runtime MVP
+Add scripts to your app:
 
-`@browser-compat/runtime` is intentionally small in this milestone:
+```json
+{
+  "scripts": {
+    "browser-compat:generate": "browser-compat generate --project . --out generated/browser-compat.manifest.json --capabilities generated/browser-compat.capabilities.json --css-report generated/browser-compat.css-report.json --css-out src/styles/browser-compat.generated.css --css-mode generate --strict-browserslist",
+    "browser-compat:check": "browser-compat check --project . --manifest generated/browser-compat.manifest.json --strict-browserslist"
+  }
+}
+```
 
-- accepts a build-time manifest object or a `manifestUrl`
-- validates the manifest before evaluating features
-- only checks explicitly supplied features
-- injects `compat-ready`, status classes, `compat-no-*`, and
-  `compat-polyfilled-*`
-- supports explicit low-power / low-memory overrides
-- queues optional reporting asynchronously
+Run `browser-compat:generate` during setup or before builds. Run
+`browser-compat:check` in CI to catch stale manifests after `browserslist`
+changes.
 
-It does not scan source code, infer feature usage, load default polyfills, run
-benchmarks, sample FPS, sample heap/process memory, or integrate React.
+## CLI
 
-## React Adapter
+`@browser-compat/cli` installs the `browser-compat` command.
 
-`@browser-compat/react` provides:
+```bash
+browser-compat prepare --project <dir> --out <file> [--strict-browserslist] [--targets "..."] [--with-capabilities]
+browser-compat check --project <dir> --manifest <file> [--strict-browserslist]
+browser-compat report --project <dir> [--out <file>] [--css-report <file>] [--strict-browserslist] [--format json]
+browser-compat generate --project <dir> --out <manifest-file> [--capabilities <file>] [--css-report <file>] [--css-out <file>] [--css-mode report|generate] [--strict-browserslist]
+```
+
+Common commands:
+
+```bash
+browser-compat report \
+  --project . \
+  --out generated/browser-compat.capabilities.json \
+  --css-report generated/browser-compat.css-report.json \
+  --strict-browserslist \
+  --format json
+```
+
+```bash
+browser-compat check \
+  --project . \
+  --manifest generated/browser-compat.manifest.json \
+  --strict-browserslist
+```
+
+## React Usage
+
+`@browser-compat/react` exports:
 
 - `CompatProvider`
 - `useCompat`
 - `CompatBanner`
 
-The React adapter delegates runtime state to `@browser-compat/runtime`; it does
-not perform feature detection itself.
+Example:
+
+```tsx
+import { CompatBanner, CompatProvider } from "@browser-compat/react";
+import manifest from "../generated/browser-compat.manifest.json";
+import "./styles/browser-compat.generated.css";
+
+export function App({ children }: { children: React.ReactNode }) {
+  return (
+    <CompatProvider manifest={manifest}>
+      <CompatBanner hiddenStatuses={["ok", "degraded"]} />
+      {children}
+    </CompatProvider>
+  );
+}
+```
+
+You can also load the manifest by URL:
+
+```tsx
+<CompatProvider manifestUrl="/browser-compat.manifest.json">
+  <CompatBanner />
+  {children}
+</CompatProvider>
+```
+
+`CompatBanner` can be customized with localized messages or a custom render
+function:
+
+```tsx
+<CompatBanner
+  messages={{
+    unsupported: "This browser is missing required capabilities.",
+    lowPower: "Low power mode is enabled for this browser."
+  }}
+/>
+```
+
+## Runtime Usage
+
+Use `@browser-compat/runtime` directly when your application does not use
+React:
+
+```ts
+import { initCompatRuntime } from "@browser-compat/runtime";
+import manifest from "../generated/browser-compat.manifest.json";
+
+const state = await initCompatRuntime({ manifest });
+
+if (state.decision.status === "unsupported") {
+  // Render an unsupported-browser fallback.
+}
+```
+
+The runtime validates the manifest before evaluating features. It detects only
+features declared by the manifest or passed explicitly through `features`.
 
 ## Boot Fallback
 
-`@browser-compat/boot` provides `createCompatBootScript()` for early unsupported
-browser fallback. The generated script avoids modern syntax markers such as
-arrow functions, `let`, `const`, `async`, and optional chaining.
+`@browser-compat/boot` creates a small script that can run before the main app
+bundle. It checks a minimal set of boot-critical browser APIs and inserts an
+unsupported-browser banner if those APIs are missing.
 
-## PostCSS Report
+```ts
+import { createCompatBootScript } from "@browser-compat/boot";
 
-`@browser-compat/postcss` provides report and generate modes for low-power CSS:
-
-- reports high-cost declarations such as animation, transition, filter,
-  backdrop-filter, box-shadow, and text-shadow
-- marks denylisted Ant Design overlays/loading/focus selectors as report-only
-- generated rules are scoped under `.compat-low-power <selector>` and never use
-  `.compat-low-power *`
-
-## Capabilities Mapping
-
-`@browser-compat/capabilities` maps explicit browserslist targets plus scanned
-source usage into:
-
-- `requiredFeatures`
-- `bootCriticalPolyfills`
-- `optionalFeatures`
-- `cssFeatures`
-- `performanceSignals`
-
-It uses MDN browser compatibility data for registered Web/JS APIs and
-`caniuse-lite` for registered CSS features. Project overrides can change a
-single capability level or category without changing package defaults.
-
-CLI report:
-
-```bash
-node packages/cli/dist/index.js report --project /path/to/project --out /tmp/capabilities.json --strict-browserslist --format json
+const script = createCompatBootScript({
+  message: "Please upgrade your browser to continue."
+});
 ```
 
-Generate manifest and capability report together:
+In an HTML document or framework layout, inject the returned script before the
+main application bundle.
+
+## Low-Power CSS
+
+`@browser-compat/postcss` can report expensive CSS declarations such as
+animation, transition, filter, backdrop-filter, box-shadow, and text-shadow.
+When generation is enabled, the CLI writes scoped overrides under
+`.compat-low-power <selector>`.
+
+The generator avoids broad global selectors such as `.compat-low-power *`, so
+the generated CSS can be reviewed and imported like any other project CSS file.
+
+## Generated Files
+
+A typical setup may generate:
+
+| File | Purpose |
+| --- | --- |
+| `generated/browser-compat.manifest.json` | Runtime manifest based on current browser targets and detected capabilities. |
+| `generated/browser-compat.capabilities.json` | Build-time capability report for auditing source usage against browser targets. |
+| `generated/browser-compat.css-report.json` | CSS risk report for high-cost declarations. |
+| `src/styles/browser-compat.generated.css` | Optional low-power CSS overrides scoped under `.compat-low-power`. |
+
+Commit generated files only if that matches your application's build and deploy
+workflow. In CI, run `browser-compat check` to make sure committed manifests
+stay in sync with `browserslist`.
+
+## Design Principles
+
+- Browser targets belong to the consuming project.
+- The package does not ship business-specific browser versions, memory
+  thresholds, or routes.
+- Build-time scanning and runtime decisions are separate.
+- Runtime detection checks declared features instead of guessing broad browser
+  support from user-agent strings.
+- Low-power CSS output is scoped and reviewable.
+
+## Development
+
+This repository is a npm workspace package.
 
 ```bash
-node packages/cli/dist/index.js generate \
-  --project /path/to/project \
-  --out /tmp/browser-compat.manifest.json \
-  --capabilities /tmp/capabilities.json \
-  --css-report /tmp/css-report.json \
-  --css-out /tmp/compat.generated.css \
-  --css-mode generate \
-  --strict-browserslist
+npm install
+npm run build
+npm run typecheck
+npm test
 ```
 
-When manifest `capabilities` are present, `@browser-compat/runtime` reads
-runtime-relevant features from the manifest by default. Callers can still pass
-`features` explicitly to override that behavior.
-
-`report` can also write the CSS risk report alongside the capability report:
+Run the full prepublish verification:
 
 ```bash
-node packages/cli/dist/index.js report \
-  --project /path/to/project \
-  --out /tmp/capabilities.json \
-  --css-report /tmp/css-report.json \
-  --strict-browserslist \
-  --format json
+npm run prepublish:check
 ```

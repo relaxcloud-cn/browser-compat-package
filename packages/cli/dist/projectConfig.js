@@ -1,0 +1,161 @@
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import browserslist from "browserslist";
+export class BrowserslistConfigError extends Error {
+    constructor(message) {
+        super(message);
+        this.name = "BrowserslistConfigError";
+    }
+}
+export async function resolveBrowserslistConfig(options) {
+    const projectDir = path.resolve(options.projectDir);
+    if (options.targetsOverride) {
+        const targets = parseTargetsOverride(options.targetsOverride);
+        return {
+            source: {
+                type: "cli-override",
+                raw: options.targetsOverride,
+                hash: hashStable(options.targetsOverride),
+            },
+            targets,
+            normalizedTargets: normalizeTargets(targets, projectDir),
+            browserslistVersion: browserslistVersion(),
+        };
+    }
+    const packageJson = await readPackageBrowserslist(projectDir);
+    if (packageJson) {
+        return packageJson;
+    }
+    const browserslistrc = await readBrowserslistrc(projectDir);
+    if (browserslistrc) {
+        return browserslistrc;
+    }
+    const message = options.strictBrowserslist
+        ? "No explicit browserslist found. Add package.json#browserslist or .browserslistrc."
+        : "No explicit browserslist found. Refusing to use package defaults.";
+    throw new BrowserslistConfigError(message);
+}
+export function hashStable(value) {
+    return createHash("sha256").update(stableStringify(value)).digest("hex");
+}
+function parseTargetsOverride(value) {
+    const targets = value
+        .split(/[\n,]/)
+        .map((item) => item.trim())
+        .filter(Boolean);
+    if (targets.length === 0) {
+        throw new BrowserslistConfigError("--targets must contain at least one browserslist query");
+    }
+    return targets;
+}
+async function readPackageBrowserslist(projectDir) {
+    const packageJsonPath = path.join(projectDir, "package.json");
+    let packageJsonText;
+    try {
+        packageJsonText = await readFile(packageJsonPath, "utf8");
+    }
+    catch {
+        return null;
+    }
+    let packageJson;
+    try {
+        packageJson = JSON.parse(packageJsonText);
+    }
+    catch (error) {
+        throw new BrowserslistConfigError(`Failed to parse ${packageJsonPath}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    if (!isRecord(packageJson) || !("browserslist" in packageJson)) {
+        return null;
+    }
+    const raw = packageJson.browserslist;
+    const targets = extractPackageBrowserslistTargets(raw);
+    return {
+        source: {
+            type: "package-json",
+            path: path.relative(projectDir, packageJsonPath),
+            raw,
+            hash: hashStable(raw),
+        },
+        targets,
+        normalizedTargets: normalizeTargets(targets, projectDir),
+        browserslistVersion: browserslistVersion(),
+    };
+}
+async function readBrowserslistrc(projectDir) {
+    const browserslistrcPath = path.join(projectDir, ".browserslistrc");
+    let text;
+    try {
+        text = await readFile(browserslistrcPath, "utf8");
+    }
+    catch {
+        return null;
+    }
+    const targets = parseBrowserslistrc(text);
+    if (targets.length === 0) {
+        throw new BrowserslistConfigError(`${browserslistrcPath} does not contain any browserslist query`);
+    }
+    return {
+        source: {
+            type: "browserslistrc",
+            path: path.relative(projectDir, browserslistrcPath),
+            raw: text,
+            hash: hashStable(text),
+        },
+        targets,
+        normalizedTargets: normalizeTargets(targets, projectDir),
+        browserslistVersion: browserslistVersion(),
+    };
+}
+function extractPackageBrowserslistTargets(raw) {
+    if (Array.isArray(raw) && raw.every((item) => typeof item === "string")) {
+        return raw;
+    }
+    if (typeof raw === "string") {
+        return parseBrowserslistrc(raw);
+    }
+    if (isRecord(raw)) {
+        const production = raw.production;
+        if (Array.isArray(production) && production.every((item) => typeof item === "string")) {
+            return production;
+        }
+        const defaults = raw.defaults;
+        if (Array.isArray(defaults) && defaults.every((item) => typeof item === "string")) {
+            return defaults;
+        }
+    }
+    throw new BrowserslistConfigError("package.json#browserslist must be a string array, a string, or an object with production/defaults string array");
+}
+function parseBrowserslistrc(text) {
+    return text
+        .split(/\r?\n/)
+        .map((line) => line.replace(/#.*/, "").trim())
+        .filter((line) => line.length > 0 && !line.startsWith("["));
+}
+function normalizeTargets(targets, projectDir) {
+    try {
+        return browserslist(targets, { path: projectDir }).sort();
+    }
+    catch (error) {
+        throw new BrowserslistConfigError(`Invalid browserslist query: ${error instanceof Error ? error.message : String(error)}`);
+    }
+}
+function browserslistVersion() {
+    return undefined;
+}
+function stableStringify(value) {
+    if (Array.isArray(value)) {
+        return `[${value.map(stableStringify).join(",")}]`;
+    }
+    if (isRecord(value)) {
+        return `{${Object.keys(value)
+            .sort()
+            .map((key) => `${JSON.stringify(key)}:${stableStringify(value[key])}`)
+            .join(",")}}`;
+    }
+    return JSON.stringify(value);
+}
+function isRecord(value) {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+//# sourceMappingURL=projectConfig.js.map

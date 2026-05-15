@@ -1,0 +1,8 @@
+.glass {
+  backdrop-filter: blur(10px);
+  transition: all 0.2s;
+}
+
+.ant-modal {
+  animation: fade 0.2s;
+}

@@ -11,7 +11,7 @@ import {
 import { scanCompatCss, type CompatCssMode } from "@browser-compat/postcss";
 import { BrowserslistConfigError, resolveBrowserslistConfig } from "./projectConfig.js";
 
-const CLI_PACKAGE_VERSION = "0.1.0";
+const CLI_PACKAGE_VERSION = "0.1.1";
 
 interface ParsedArgs {
   command?: string;

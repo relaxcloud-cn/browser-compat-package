@@ -1,6 +1,6 @@
 {
   "name": "@browser-compat/cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "CLI for generating and checking browser-compat manifests and reports.",
   "license": "MIT",
@@ -27,13 +27,22 @@
     "access": "public"
   },
   "dependencies": {
-    "@browser-compat/capabilities": "0.1.0",
-    "@browser-compat/core": "0.1.0",
-    "@browser-compat/postcss": "0.1.0",
+    "@browser-compat/capabilities": "0.1.1",
+    "@browser-compat/core": "0.1.1",
+    "@browser-compat/postcss": "0.1.1",
     "browserslist": "^4.24.4"
   },
   "scripts": {
     "build": "tsc -b",
     "typecheck": "tsc -b --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/relaxcloud-cn/browser-compat-package.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/relaxcloud-cn/browser-compat-package#readme",
+  "bugs": {
+    "url": "https://github.com/relaxcloud-cn/browser-compat-package/issues"
   }
 }

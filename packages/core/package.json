@@ -1,6 +1,6 @@
 {
   "name": "@browser-compat/core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Core manifest schema, validation, and compatibility decisions for browser-compat.",
   "license": "MIT",
@@ -26,5 +26,14 @@
   "scripts": {
     "build": "tsc -b",
     "typecheck": "tsc -b --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/relaxcloud-cn/browser-compat-package.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/relaxcloud-cn/browser-compat-package#readme",
+  "bugs": {
+    "url": "https://github.com/relaxcloud-cn/browser-compat-package/issues"
   }
 }

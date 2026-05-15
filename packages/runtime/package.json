@@ -1,6 +1,6 @@
 {
   "name": "@browser-compat/runtime",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Small runtime feature detection, class injection, and reporting for browser-compat.",
   "license": "MIT",
@@ -24,10 +24,19 @@
     "access": "public"
   },
   "dependencies": {
-    "@browser-compat/core": "0.1.0"
+    "@browser-compat/core": "0.1.1"
   },
   "scripts": {
     "build": "tsc -b",
     "typecheck": "tsc -b --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/relaxcloud-cn/browser-compat-package.git",
+    "directory": "packages/runtime"
+  },
+  "homepage": "https://github.com/relaxcloud-cn/browser-compat-package#readme",
+  "bugs": {
+    "url": "https://github.com/relaxcloud-cn/browser-compat-package/issues"
   }
 }

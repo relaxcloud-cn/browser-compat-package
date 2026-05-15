@@ -5,7 +5,7 @@ import { mapCapabilities, toManifestCapabilities } from "@browser-compat/capabil
 import { compareManifestWithCurrentTargets, createCompatManifest, validateCompatManifest, } from "@browser-compat/core";
 import { scanCompatCss } from "@browser-compat/postcss";
 import { BrowserslistConfigError, resolveBrowserslistConfig } from "./projectConfig.js";
-const CLI_PACKAGE_VERSION = "0.1.0";
+const CLI_PACKAGE_VERSION = "0.1.1";
 async function main(argv) {
     const args = parseArgs(argv);
     if (args.help || !args.command) {

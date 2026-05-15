@@ -2,14 +2,26 @@
   "name": "@browser-compat/postcss",
   "version": "0.1.0",
   "type": "module",
-  "private": true,
+  "description": "PostCSS scanning and low-power CSS generation for browser-compat.",
+  "license": "MIT",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "files": [
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "dist/**/*.d.ts",
+    "dist/**/*.d.ts.map",
+    "README.md",
+    "LICENSE"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "peerDependencies": {
     "postcss": "^8"

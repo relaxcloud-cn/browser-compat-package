@@ -1,1 +1,8 @@
 node_modules/
+
+# Build caches
+packages/*/dist/.tsbuildinfo
+
+# npm publish artifacts
+*.tgz
+npm-debug.log*

@@ -2,12 +2,30 @@
   "name": "browser-compat",
   "version": "0.1.0",
   "type": "module",
-  "private": true,
+  "description": "CLI for generating and checking browser-compat manifests and reports.",
+  "license": "MIT",
   "bin": {
-    "browser-compat": "./dist/index.js"
+    "browser-compat": "dist/index.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "files": [
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "dist/**/*.d.ts",
+    "dist/**/*.d.ts.map",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
     "@browser-compat/capabilities": "0.1.0",
     "@browser-compat/core": "0.1.0",

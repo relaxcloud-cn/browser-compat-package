@@ -3,12 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "license": "MIT",
   "workspaces": [
     "packages/*"
   ],
   "scripts": {
     "build": "tsc -b packages/core packages/cli packages/runtime packages/react packages/boot packages/postcss packages/capabilities",
     "clean": "tsc -b packages/core packages/cli packages/runtime packages/react packages/boot packages/postcss packages/capabilities --clean",
+    "pack:dry-run": "npm pack --workspaces --dry-run",
+    "prepublish:check": "npm run clean && npm run build && npm run typecheck && npm test && npm run pack:dry-run",
+    "publish:dry-run": "npm publish --workspaces --access public --registry https://registry.npmjs.org/ --dry-run",
+    "publish:public": "npm publish --workspaces --access public --registry https://registry.npmjs.org/",
     "test": "node --test \"packages/*/test/*.test.mjs\"",
     "typecheck": "tsc -b packages/core packages/cli packages/runtime packages/react packages/boot packages/postcss packages/capabilities"
   },

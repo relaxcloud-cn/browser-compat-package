@@ -1,6 +1,6 @@
 {
   "name": "@browser-compat/react",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "description": "React provider, hook, and banner components for browser-compat.",
   "license": "MIT",
@@ -27,8 +27,8 @@
     "react": "^18 || ^19"
   },
   "dependencies": {
-    "@browser-compat/core": "0.1.1",
-    "@browser-compat/runtime": "0.1.1"
+    "@browser-compat/core": "0.1.2",
+    "@browser-compat/runtime": "0.1.2"
   },
   "devDependencies": {
     "react": "^18.3.1"

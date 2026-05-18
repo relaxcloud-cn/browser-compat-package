@@ -1,6 +1,6 @@
 {
   "name": "@browser-compat/core",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "description": "Core manifest schema, validation, and compatibility decisions for browser-compat.",
   "license": "MIT",
